@@ -205,7 +205,7 @@ async function animateRtoR1(t, fourCycle, interiorVertices) {
             .each(() => { transitioningOne++ })
             .transition(t)
             .attr("x", view.OFFSET + vertex.copy.rectangle.x1 * view.X_STEP)
-            .attr("y", view.OFFSET + vertex.copy.rectangle.y1 * view.X_STEP)
+            .attr("y", view.OFFSET + vertex.copy.rectangle.y1 * view.Y_STEP)
             .attr("width", (vertex.copy.rectangle.x2 * view.X_STEP - vertex.copy.rectangle.x1 * view.X_STEP))
             .attr("height", (vertex.copy.rectangle.y2 * view.Y_STEP - vertex.copy.rectangle.y1 * view.Y_STEP))
             .on('end', () => {
@@ -500,7 +500,7 @@ async function animateR1toR2(t, fourCycle, interiorVertices, copyName) {
                 if (vertex === fourCycle.v) {
                     let polygon = await getPolygon(vertex, highlight, fourCycle);
                     let xDiff = xRightStart - xRightEnd;
-                    let yMiddle = view.OFFSET + fourCycle.w.copy.rectangle.y2 * view.X_STEP;
+                    let yMiddle = view.OFFSET + fourCycle.w.copy.rectangle.y2 * view.Y_STEP;
                     let yDiff = yMiddle - yBottomStart;
 
                     let dStart = "M" + xLeftStart + "," + yTopStart + " ";
@@ -548,7 +548,7 @@ async function animateR1toR2(t, fourCycle, interiorVertices, copyName) {
                         .transition(t)
                         .attrTween('d', function () {
                             return function (t) {
-                                let xIntermediate = xLeftStart + t * view.Y_STEP;
+                                let xIntermediate = xLeftStart + t * view.X_STEP;
                                 let yIntermediate = yTopStart - t * yDiff;
                                 return dStart + xLeftStart + "," + yBottomStart + " "
                                     + xLeftStart + "," + yTopEnd + " "
@@ -743,7 +743,7 @@ async function animateR1toR2(t, fourCycle, interiorVertices, copyName) {
                 console.log("v2h move u and w");
                 if (vertex === fourCycle.u) {
                     let polygon = await getPolygon(vertex, highlight, fourCycle);
-                    let yMiddle = view.OFFSET + fourCycle.x.copy.rectangle.y1 * view.X_STEP;
+                    let yMiddle = view.OFFSET + fourCycle.x.copy.rectangle.y1 * view.Y_STEP;
                     let yDiff = yMiddle - yTopEnd;
                     let dStart = "M" + xLeftStart + "," + yBottomStart + " "
                         + xLeftStart + "," + yTopStart + " "
@@ -759,7 +759,7 @@ async function animateR1toR2(t, fourCycle, interiorVertices, copyName) {
                         .transition(t)
                         .attrTween('d', function () {
                             return function (t) {
-                                let xIntermediate = xRightStart + t * view.Y_STEP;
+                                let xIntermediate = xRightStart + t * view.X_STEP;
                                 let yIntermediate = yMiddle - t * yDiff;
                                 return dStart +
                                     + xIntermediate + "," + yIntermediate + " "
@@ -877,7 +877,7 @@ async function animateR1toR2(t, fourCycle, interiorVertices, copyName) {
 
         d3.select("#" + vertex.svgRect.id).transition(t)
             .attr("x", xLeftEnd)
-            .attr("y", view.OFFSET + vertex[copyName].rectangle.y1 * view.X_STEP)
+            .attr("y", view.OFFSET + vertex[copyName].rectangle.y1 * view.Y_STEP)
             .attr("width", (xRightEnd - xLeftEnd))
             .attr("height", (yBottomEnd - yTopEnd));
     }
@@ -927,7 +927,7 @@ async function animateR2toR2compressed(t, fourCycle, copyName) {
         d3.select("#" + vertex.svgRect.id).transition(t)
             .each(() => { transitioningThree++ })
             .attr("x", view.OFFSET + vertex[copyName].copy.rectangle.x1 * view.X_STEP)
-            .attr("y", view.OFFSET + vertex[copyName].copy.rectangle.y1 * view.X_STEP)
+            .attr("y", view.OFFSET + vertex[copyName].copy.rectangle.y1 * view.Y_STEP)
             .attr("width", (vertex[copyName].copy.rectangle.x2 * view.X_STEP - vertex[copyName].copy.rectangle.x1 * view.X_STEP))
             .attr("height", (vertex[copyName].copy.rectangle.y2 * view.Y_STEP - vertex[copyName].copy.rectangle.y1 * view.Y_STEP))
             .on('end', () => {
@@ -955,7 +955,7 @@ function transitionThreeEnded(fourCycle) {
     }
 }
 
-async function computeR2(graphR2, graphR1, fourCycle, copyName, interiorVertices) {
+export async function computeR2(graphR2, graphR1, fourCycle, copyName, interiorVertices) {
     // duplicate fourCycle
     let fourCycleR1 = {};
     fourCycleR1.u = fourCycle.u.copy
@@ -1088,6 +1088,7 @@ async function computeR2(graphR2, graphR1, fourCycle, copyName, interiorVertices
                 }
             }
         }
+        outsideFourCycle = false;
         for (const vertex of graphR1.copy.pathSouth) {
             if (vertex === graphR1.copy.pathSouth[graphR1.copy.pathSouth.length - 1]) {
                 continue;
@@ -1239,7 +1240,7 @@ async function computeR2(graphR2, graphR1, fourCycle, copyName, interiorVertices
     }
 }
 
-async function setRectangleSizesInR1(graphR1) {
+export async function setRectangleSizesInR1(graphR1) {
     for (const vertex of graphR1.vertices) {
         let copy = vertex.copy; // get vertex in R_1*
         let copySplit = copy.splitCopy;
@@ -1288,7 +1289,12 @@ async function setRectangleSizesInR1(graphR1) {
 
 }
 
-async function computeR1Helper(graphR1, fourCycle) {
+export async function computeR1Helper(graphR1, fourCycle) {
+    // For CW flips the split (splitPath) builds the correct combinatorial edge
+    // order, so the dual must preserve it rather than re-derive it from the
+    // split vertices' synthetic coordinates. The CCW split instead relies on
+    // coordinate ordering, so it keeps the default behaviour.
+    const preserveOrder = (fourCycle.orientation === model.orientations.CW);
     let g = await model.copyGraph(graphR1)
     let gRed = await algorithms.computeColorSubgraph(g, model.colors.RED);
     let gBlue = await algorithms.computeColorSubgraph(g, model.colors.BLUE);
@@ -1326,7 +1332,7 @@ async function computeR1Helper(graphR1, fourCycle) {
     for (const vertex of g.vertices) {
         vertex.setNumberIncomingEdges();
     }
-    await algorithms.computeRectangularDual(g);
+    await algorithms.computeRectangularDual(g, false, preserveOrder);
 
     // d) if four-cycle separating, check if interior is square
     // "more efficient" would be to only compute rectangular dual for interior first
@@ -1334,7 +1340,7 @@ async function computeR1Helper(graphR1, fourCycle) {
     // bute doesn't make a difference in the asymptotic runtime, so this is fine
     if (!fourCycle.isEmpty()) {
         await makeInteriorSquare(g, fourCycle);
-        await algorithms.computeRectangularDual(g);
+        await algorithms.computeRectangularDual(g, false, preserveOrder);
     }
 
     return g;

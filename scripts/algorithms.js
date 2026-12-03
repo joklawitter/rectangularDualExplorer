@@ -258,7 +258,7 @@ export async function findFlipCycles(graph) {
                                 for (let xi = 0; xi < x.numIncomingEdges; xi++) {
                                     const xe = x.edges[xi];
                                     if (xe.color == model.colors.RED) {
-                                        const u2 = xe.getOtherEndpoint(w);
+                                        const u2 = xe.getOtherEndpoint(x);
                                         if (u2 === u) {
                                             let orientation = null;
 
@@ -303,13 +303,13 @@ export async function findFlipCycles(graph) {
     return flipCycles;
 }
 
-export async function computeRectangularDual(graph, log = false) {
+export async function computeRectangularDual(graph, log = false, preserveOrder = false) {
     // console.log("i.a) compute blue subgraph");
-    const blueSubgraph = await computeColorSubgraph(graph, model.colors.BLUE);
+    const blueSubgraph = await computeColorSubgraph(graph, model.colors.BLUE, preserveOrder);
     // console.log("i.b) and its blue dual");
     const blueDual = await computeDual(blueSubgraph);
     // console.log("ii.a) compute red subgraph");
-    const redSubgraph = await computeColorSubgraph(graph, model.colors.RED);
+    const redSubgraph = await computeColorSubgraph(graph, model.colors.RED, preserveOrder);
     // console.log("ii.b) and its red dual");
     const redDual = await computeDual(redSubgraph);
 
@@ -373,7 +373,7 @@ export async function computeRectangularDual(graph, log = false) {
     }
 }
 
-export async function computeColorSubgraph(graph, color) {
+export async function computeColorSubgraph(graph, color, preserveOrder = false) {
     const name = color + "Subgraph";
     let vertices = [];
     let edges = [];
@@ -435,6 +435,27 @@ export async function computeColorSubgraph(graph, color) {
 
     async function orderGraph(graph) {
         for (let vertex of graph.vertices) {
+            if (preserveOrder) {
+                // Keep the circular order the parent graph already carries (e.g. the
+                // order splitPath carefully built) instead of re-deriving it from
+                // coordinates, which are unreliable for synthetic split/filler vertices.
+                const parent = vertex.original;
+                let phantom = null;
+                const realEdges = [];
+                for (const e of vertex.edges) {
+                    if (e.original != null) realEdges.push(e); else phantom = e;
+                }
+                realEdges.sort((a, b) =>
+                    parent.edges.indexOf(a.original) - parent.edges.indexOf(b.original));
+                if (phantom != null) {
+                    // phantom is the only incoming edge of the source / only outgoing of the sink
+                    if (phantom.target === vertex) realEdges.unshift(phantom);
+                    else realEdges.push(phantom);
+                }
+                vertex.edges = realEdges;
+                await vertex.orderEdgesInOut();
+                continue;
+            }
             let v = await vertex.orderEdgesCircularly();
             v = await v.orderEdgesInOut();
         }
