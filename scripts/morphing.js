@@ -883,7 +883,7 @@ async function animateR1toR2(t, fourCycle, interiorVertices, copyName) {
     }
 }
 
-function transitionTwoEnded(fourCycle, interiorVertices) {
+async function transitionTwoEnded(fourCycle, interiorVertices) {
     for (const vertex of model.graph.vertices) {
         if (!fourCycle.isEmpty()) {
             if ((vertex === fourCycle.u) || (vertex === fourCycle.v) || (vertex === fourCycle.w)
@@ -918,7 +918,13 @@ function transitionTwoEnded(fourCycle, interiorVertices) {
         }
     }
 
-    model.graph.flipFlipCycle(fourCycle);
+    await model.graph.flipFlipCycle(fourCycle);
+    // Keep the stored rectangular dual in sync with the new REL/layout. Without
+    // this, model.graph.vertices[].rectangle keeps the pre-flip coordinates even
+    // though the display now shows the flipped dual, so anything reading the model
+    // afterwards (e.g. redrawRectangularDual on the rectangle-size slider) would
+    // redraw the stale, initial dual.
+    await algorithms.computeRectangularDual(model.graph);
 }
 
 async function animateR2toR2compressed(t, fourCycle, copyName) {
