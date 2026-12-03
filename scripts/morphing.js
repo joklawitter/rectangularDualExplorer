@@ -961,7 +961,7 @@ function transitionThreeEnded(fourCycle) {
     }
 }
 
-export async function computeR2(graphR2, graphR1, fourCycle, copyName, interiorVertices) {
+async function computeR2(graphR2, graphR1, fourCycle, copyName, interiorVertices) {
     // duplicate fourCycle
     let fourCycleR1 = {};
     fourCycleR1.u = fourCycle.u.copy
@@ -1246,7 +1246,7 @@ export async function computeR2(graphR2, graphR1, fourCycle, copyName, interiorV
     }
 }
 
-export async function setRectangleSizesInR1(graphR1) {
+async function setRectangleSizesInR1(graphR1) {
     for (const vertex of graphR1.vertices) {
         let copy = vertex.copy; // get vertex in R_1*
         let copySplit = copy.splitCopy;
@@ -1295,7 +1295,7 @@ export async function setRectangleSizesInR1(graphR1) {
 
 }
 
-export async function computeR1Helper(graphR1, fourCycle) {
+async function computeR1Helper(graphR1, fourCycle) {
     // For CW flips the split (splitPath) builds the correct combinatorial edge
     // order, so the dual must preserve it rather than re-derive it from the
     // split vertices' synthetic coordinates. The CCW split instead relies on
